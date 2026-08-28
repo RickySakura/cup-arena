@@ -22,6 +22,7 @@ import type { Cup, CupStatus, CustomField, Game, Prize, Registration } from '../
 import { CUP_STATUS_TEXT } from '../lib/types';
 import { THEMES, getTheme, themeIcon } from '../lib/themes';
 import { Aurora } from '../components/Aurora';
+import { Select } from '../components/Select';
 import { cn, fromLocalInputValue, toLocalInputValue, uid } from '../lib/utils';
 
 /* ------------------------------ 小组件 ------------------------------ */
@@ -187,27 +188,22 @@ function CupEditor({
         </div>
 
         <Box label="关联游戏">
-          <select className="field" value={draft.game_id} onChange={(e) => set('game_id', e.target.value)}>
-            <option value="">未指定</option>
-            {games.map((g) => (
-              <option key={g.id} value={g.id}>
-                {g.name}
-              </option>
-            ))}
-          </select>
+          <Select
+            options={[{ value: '', label: '未指定' }, ...games.map((g) => ({ value: g.id, label: g.name }))]}
+            value={draft.game_id}
+            onChange={(v) => set('game_id', v)}
+          />
         </Box>
         <Box label="赛制">
           <input className="field" placeholder="如：单人积分赛 · 5 局累计" value={draft.format ?? ''} onChange={(e) => set('format', e.target.value)} />
         </Box>
 
         <Box label="状态">
-          <select className="field" value={draft.status} onChange={(e) => set('status', e.target.value as CupStatus)}>
-            {(Object.keys(CUP_STATUS_TEXT) as CupStatus[]).map((s) => (
-              <option key={s} value={s}>
-                {CUP_STATUS_TEXT[s]}
-              </option>
-            ))}
-          </select>
+          <Select
+            options={(Object.keys(CUP_STATUS_TEXT) as CupStatus[]).map((s) => ({ value: s, label: CUP_STATUS_TEXT[s] }))}
+            value={draft.status}
+            onChange={(v) => set('status', v as CupStatus)}
+          />
         </Box>
         <Box label="名额上限" hint="留空表示不限">
           <input
@@ -425,13 +421,12 @@ function EntriesPanel({ cups }: { cups: Cup[] }) {
   return (
     <div className="glass p-6">
       <div className="flex flex-wrap items-center gap-3">
-        <select className="field max-w-sm flex-1" value={cupId} onChange={(e) => setCupId(e.target.value)}>
-          {cups.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.title || '（未命名杯赛）'} · {CUP_STATUS_TEXT[c.status]}
-            </option>
-          ))}
-        </select>
+        <Select
+          className="max-w-sm flex-1"
+          options={cups.map((c) => ({ value: c.id, label: `${c.title || '（未命名杯赛）'} · ${CUP_STATUS_TEXT[c.status]}` }))}
+          value={cupId}
+          onChange={(v) => setCupId(v)}
+        />
         {cup && (
           <button onClick={cup.status === 'ended' ? reopen : finish} disabled={saving} className="btn-ghost">
             <Trophy className="h-4 w-4" />
@@ -484,19 +479,13 @@ function EntriesPanel({ cups }: { cups: Cup[] }) {
                       )}
                     </td>
                     <td className="py-3 pr-3">
-                      <select
-                        className="field w-24 px-3 py-2 text-[12.5px]"
-                        value={r.rank ?? ''}
+                      <Select
+                        className="w-28"
                         disabled={updatingId === r.id}
-                        onChange={(e) => void setRank(r.id, e.target.value ? Number(e.target.value) : null)}
-                      >
-                        <option value="">未录入</option>
-                        {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
-                          <option key={n} value={n}>
-                            第 {n} 名
-                          </option>
-                        ))}
-                      </select>
+                        options={[{ value: '', label: '未录入' }, ...[1, 2, 3, 4, 5, 6, 7, 8].map((n) => ({ value: String(n), label: `第 ${n} 名` }))]}
+                        value={r.rank ? String(r.rank) : ''}
+                        onChange={(v) => void setRank(r.id, v ? Number(v) : null)}
+                      />
                     </td>
                     <td className="py-3 text-right">
                       <button onClick={() => void remove(r.id)} className="rounded-xl p-2 text-white/25 transition hover:bg-white/5 hover:text-rose-300">
@@ -608,13 +597,11 @@ function GamesPanel({ games, onReload }: { games: Game[]; onReload: () => void }
                 <input className="field" placeholder="如：战术撤离 · 搜打撤一把梭" value={draft.tagline ?? ''} onChange={(e) => setDraft({ ...draft, tagline: e.target.value })} />
               </Box>
               <Box label="主题风格" hint="决定整站的配色与图标，可再用下方自定义颜色覆盖">
-                <select className="field" value={draft.theme} onChange={(e) => setDraft({ ...draft, theme: e.target.value, accent: '', accent2: '' })}>
-                  {THEMES.map((t) => (
-                    <option key={t.key} value={t.key}>
-                      {t.label}
-                    </option>
-                  ))}
-                </select>
+                <Select
+                  options={THEMES.map((t) => ({ value: t.key, label: t.label }))}
+                  value={draft.theme}
+                  onChange={(v) => setDraft({ ...draft, theme: v, accent: '', accent2: '' })}
+                />
               </Box>
               <Box label="封面图地址">
                 <input className="field" placeholder="https://...（选填）" value={draft.cover ?? ''} onChange={(e) => setDraft({ ...draft, cover: e.target.value })} />
