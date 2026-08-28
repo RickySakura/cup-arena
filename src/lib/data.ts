@@ -147,6 +147,11 @@ function localSource(): DataSource {
         read<Registration[]>(LS.regs, clone(seedRegistrations)).filter((r) => r.id !== id),
       );
     },
+    async adminSeedData() {
+      write(LS.games, clone(seedGames));
+      write(LS.cups, clone(seedCups));
+      write(LS.regs, clone(seedRegistrations));
+    },
   };
 }
 
@@ -358,6 +363,57 @@ function supabaseSource(): DataSource {
     async adminDeleteRegistration(id) {
       const client = await getClient();
       unwrap(await client.from('registrations').delete().eq('id', id));
+    },
+    async adminSeedData() {
+      const client = await getClient();
+      const now = new Date().toISOString();
+
+      // 演示数据用的是固定短 id，这里换成真正的 uuid 并建立新旧映射
+      const gameIdMap: Record<string, string> = {};
+      unwrap(
+        await client.from('games').insert(
+          seedGames.map((g) => {
+            const id = uid();
+            gameIdMap[g.id] = id;
+            return {
+              id,
+              name: g.name,
+              theme: g.theme,
+              tagline: g.tagline ?? null,
+              created_at: g.created_at ?? now,
+            };
+          }),
+        ),
+      );
+
+      const cupIdMap: Record<string, string> = {};
+      unwrap(
+        await client.from('cups').insert(
+          seedCups.map((c) => {
+            const id = uid();
+            cupIdMap[c.id] = id;
+            return {
+              ...cupPayload({ ...c, id, game_id: c.game_id ? gameIdMap[c.game_id] ?? '' : '' }),
+              created_at: c.created_at ?? now,
+            };
+          }),
+        ),
+      );
+
+      unwrap(
+        await client.from('registrations').insert(
+          seedRegistrations.map((r) => ({
+            cup_id: cupIdMap[r.cup_id],
+            qq: r.qq,
+            nickname: r.nickname,
+            game_uid: r.game_uid ?? null,
+            note: r.note ?? null,
+            extra: r.extra ?? {},
+            rank: r.rank ?? null,
+            created_at: r.created_at ?? now,
+          })),
+        ),
+      );
     },
   };
 }

@@ -95,4 +95,6 @@ export interface DataSource {
   adminDeleteGame(id: string): Promise<void>;
   adminSetRank(registrationId: string, rank: number | null): Promise<void>;
   adminDeleteRegistration(id: string): Promise<void>;
+  /** 一键填充示例数据（游戏 + 杯赛 + 报名记录），用于空库快速起步 */
+  adminSeedData(): Promise<void>;
 }

@@ -660,6 +660,7 @@ export default function Admin() {
   const [games, setGames] = useState<Game[]>([]);
   const [draft, setDraft] = useState<Cup | null>(null);
   const [saving, setSaving] = useState(false);
+  const [seeding, setSeeding] = useState(false);
   const [loading, setLoading] = useState(true);
 
   const reload = useCallback(async () => {
@@ -711,6 +712,19 @@ export default function Admin() {
     await db.adminDeleteCup(id);
     setDraft(null);
     await reload();
+  }
+
+  async function seed() {
+    if (!window.confirm('将写入 4 个游戏项目、4 届示例杯赛和 20 条报名记录，确定？')) return;
+    setSeeding(true);
+    try {
+      await db.adminSeedData();
+      await reload();
+    } catch (err) {
+      window.alert(err instanceof Error ? err.message : '填充失败，请重试');
+    } finally {
+      setSeeding(false);
+    }
   }
 
   if (authed === null) {
@@ -788,6 +802,21 @@ export default function Admin() {
       )}
 
       <section className="mx-auto max-w-6xl px-2 py-6">
+        {!loading && cups.length === 0 && (
+          <div className="glass mb-5 flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <h3 className="text-[15px] font-semibold text-white/90">数据库还是空的</h3>
+              <p className="mt-1.5 text-[13px] leading-relaxed text-white/40">
+                一键写入 4 个游戏项目 + 4 届示例杯赛（含历史成绩与获奖者），先看到完整效果，之后随便改、随便删。
+              </p>
+            </div>
+            <button onClick={() => void seed()} disabled={seeding} className={cn('btn-primary shrink-0', seeding && 'opacity-60')}>
+              {seeding ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+              一键填充示例数据
+            </button>
+          </div>
+        )}
+
         {loading ? (
           <div className="glass h-72 animate-pulse" />
         ) : tab === 'cups' ? (
