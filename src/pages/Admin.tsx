@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
@@ -649,6 +649,23 @@ export default function Admin() {
   const [saving, setSaving] = useState(false);
   const [seeding, setSeeding] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [tabPillColor, setTabPillColor] = useState(() => {
+    if (typeof document === 'undefined') return '#4dd0e1';
+    const raw = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
+    return (raw.startsWith('#') && (raw.length === 7 || raw.length === 9)) ? raw : '#4dd0e1';
+  });
+  const tabRaf = useRef(0);
+
+  useEffect(() => {
+    tabRaf.current = requestAnimationFrame(() => {
+      tabRaf.current = requestAnimationFrame(() => {
+        if (typeof document === 'undefined') return;
+        const raw = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
+        setTabPillColor((raw.startsWith('#') && (raw.length === 7 || raw.length === 9)) ? raw : '#4dd0e1');
+      });
+    });
+    return () => cancelAnimationFrame(tabRaf.current);
+  }, [tab]);
 
   const reload = useCallback(async () => {
     setLoading(true);
@@ -755,24 +772,28 @@ export default function Admin() {
           </div>
         </div>
 
-        <div className="mt-7 flex gap-1 rounded-full border border-white/[0.07] bg-white/[0.03] p-1 backdrop-blur-xl sm:w-fit">
+        <div className="mt-7 flex gap-1 rounded-full border border-white/[0.07] bg-white/[0.03] p-1 backdrop-blur-xl sm:w-fit relative">
+          {tab && (
+            <motion.span
+              layoutId="admin-tab"
+              className="absolute rounded-full"
+              style={{ inset: '4px 0', zIndex: -1 }}
+              animate={{
+                backgroundColor: tabPillColor,
+                boxShadow: `0 8px 28px -10px ${tabPillColor}66`,
+              }}
+              transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+            />
+          )}
           {TABS.map((t) => (
             <button
               key={t.key}
               onClick={() => setTab(t.key)}
               className={cn(
-                'relative flex-1 rounded-full px-5 py-2.5 text-[13px] font-medium transition-colors sm:flex-none',
+                'relative z-10 flex-1 rounded-full px-5 py-2.5 text-[13px] font-medium transition-colors duration-300 sm:flex-none',
                 tab === t.key ? 'text-ink-0' : 'text-white/50 hover:text-white/85',
               )}
             >
-              {tab === t.key && (
-                <motion.span
-                  layoutId="admin-tab"
-                  className="absolute inset-0 -z-10 rounded-full"
-                  style={{ background: 'linear-gradient(140deg, var(--accent), var(--accent-2))' }}
-                  transition={{ type: 'spring', stiffness: 420, damping: 34 }}
-                />
-              )}
               {t.label}
             </button>
           ))}
