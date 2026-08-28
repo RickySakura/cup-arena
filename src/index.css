@@ -17,6 +17,9 @@
 
   html {
     scroll-behavior: smooth;
+    /* 始终为滚动条预留位置：页面内容长短变化导致滚动条出现/消失时，
+       可用宽度不再跳变，避免导航条等居中元素被"撑开又收回" */
+    scrollbar-gutter: stable;
   }
 
   body {

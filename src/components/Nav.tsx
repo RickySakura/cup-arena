@@ -39,12 +39,24 @@ export function Nav() {
     measure();
   }, [measure]);
 
-  // 窗口尺寸/字体加载后重新测量，避免位置漂移
+  // 窗口尺寸、字体加载、容器宽度变化后都重新测量，避免位置漂移
   useEffect(() => {
     window.addEventListener('resize', measure);
     const fonts = (document as unknown as { fonts?: FontFaceSet }).fonts;
     fonts?.ready.then(measure).catch(() => undefined);
-    return () => window.removeEventListener('resize', measure);
+
+    // 滚动条出现/消失等导致容器宽度变化时同步修正滑块位置
+    const nav = navRef.current;
+    let ro: ResizeObserver | undefined;
+    if (nav && typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(() => measure());
+      ro.observe(nav);
+    }
+
+    return () => {
+      window.removeEventListener('resize', measure);
+      ro?.disconnect();
+    };
   }, [measure]);
 
   const [pillColor, setPillColor] = useState(readAccent);

@@ -10,7 +10,17 @@ import History from './pages/History';
 const Admin = lazy(() => import('./pages/Admin'));
 
 function PageLoader() {
-  return <div className="mx-auto max-w-3xl px-2 pt-24"><div className="glass h-64 animate-pulse" /></div>;
+  // 占位高度贴近真实页面，避免懒加载期间页面高度骤变
+  return (
+    <div className="mx-auto max-w-6xl px-2 pt-16">
+      <div className="glass h-64 animate-pulse" />
+      <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="glass h-52 animate-pulse" />
+        <div className="glass h-52 animate-pulse" />
+        <div className="glass h-52 animate-pulse" />
+      </div>
+    </div>
+  );
 }
 
 export default function App() {
