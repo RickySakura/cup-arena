@@ -86,7 +86,7 @@ export interface DataSource {
 
   /* ---------- 后台 ---------- */
   isAdmin(): Promise<boolean>;
-  signIn(password: string): Promise<void>;
+  signIn(email: string, password: string): Promise<void>;
   signOut(): Promise<void>;
   adminListRegistrations(cupId: string): Promise<Registration[]>;
   adminSaveCup(cup: Cup): Promise<Cup>;

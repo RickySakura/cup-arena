@@ -95,9 +95,17 @@ function localSource(): DataSource {
     async isAdmin() {
       return localStorage.getItem(LS.admin) === '1';
     },
-    async signIn(password) {
-      if (password !== DEMO_PASSWORD) throw new Error('口令不对，再试一次');
-      localStorage.setItem(LS.admin, '1');
+    async signIn(email, password) {
+      // 本地演示模式：支持预设的多账号，格式 email#password
+      const accounts: Record<string, string> = {
+        [ADMIN_EMAIL]: DEMO_PASSWORD,
+        'admin2@cup.local': '888888',
+        'admin3@cup.local': '666666',
+      };
+      if (!accounts[email] || accounts[email] !== password) {
+        throw new Error('邮箱或密码不对');
+      }
+      localStorage.setItem(LS.admin, JSON.stringify({ email, at: Date.now() }));
     },
     async signOut() {
       localStorage.removeItem(LS.admin);
@@ -308,10 +316,10 @@ function supabaseSource(): DataSource {
       const { data } = await client.auth.getSession();
       return !!data.session;
     },
-    async signIn(password) {
+    async signIn(email, password) {
       const client = await getClient();
-      const { error } = await client.auth.signInWithPassword({ email: ADMIN_EMAIL, password });
-      if (error) throw new Error('口令不对，再试一次');
+      const { error } = await client.auth.signInWithPassword({ email, password });
+      if (error) throw new Error('邮箱或密码不对');
     },
     async signOut() {
       await (await getClient()).auth.signOut();
@@ -426,3 +434,4 @@ function stripQQ(r: Registration): PublicEntry {
 export const db: DataSource = isSupabaseConfigured ? supabaseSource() : localSource();
 
 export const demoPassword = DEMO_PASSWORD;
+export { ADMIN_EMAIL } from './supabase';

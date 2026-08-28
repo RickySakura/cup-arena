@@ -17,7 +17,7 @@ import {
   Trophy,
   X,
 } from 'lucide-react';
-import { db, demoPassword } from '../lib/data';
+import { db, demoPassword, ADMIN_EMAIL } from '../lib/data';
 import type { Cup, CupStatus, CustomField, Game, Prize, Registration } from '../lib/types';
 import { CUP_STATUS_TEXT } from '../lib/types';
 import { THEMES, getTheme, themeIcon } from '../lib/themes';
@@ -58,6 +58,7 @@ function Toggle({ value, onChange }: { value: boolean; onChange: (v: boolean) =>
 /* ------------------------------ 登录 ------------------------------ */
 
 function Login({ onOk }: { onOk: () => void }) {
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -65,9 +66,11 @@ function Login({ onOk }: { onOk: () => void }) {
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setError('');
+    if (!email.trim()) return setError('请输入邮箱');
+    if (!password) return setError('请输入密码');
     setLoading(true);
     try {
-      await db.signIn(password);
+      await db.signIn(email.trim(), password);
       onOk();
     } catch (err) {
       setError(err instanceof Error ? err.message : '登录失败');
@@ -87,20 +90,36 @@ function Login({ onOk }: { onOk: () => void }) {
         </div>
         <h1 className="mt-5 text-xl font-semibold tracking-tight text-white">后台管理</h1>
         <p className="mt-1.5 text-[13px] leading-relaxed text-white/40">
-          输入口令进入，之后就可以发布杯赛、查看报名、录入名次。
+          输入管理员邮箱和密码进入，之后就可以发布杯赛、查看报名、录入名次。
         </p>
 
-        <form onSubmit={submit} className="mt-6">
-          <input
-            type="password"
-            className="field"
-            placeholder="管理口令"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            autoFocus
-          />
-          {error && <p className="mt-2.5 text-[13px] text-rose-300">{error}</p>}
-          <button type="submit" disabled={loading || !password} className={cn('btn-primary mt-4 w-full', (!password || loading) && 'opacity-45')}>
+        <form onSubmit={submit} className="mt-6 grid gap-3">
+          <div>
+            <label className="label">管理员邮箱</label>
+            <input
+              type="email"
+              className="field"
+              placeholder="your@email.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              autoComplete="email"
+              autoFocus
+            />
+          </div>
+          <div>
+            <label className="label">密码</label>
+            <input
+              type="password"
+              className="field"
+              placeholder="••••••••"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              autoComplete="current-password"
+            />
+          </div>
+
+          {error && <p className="text-[13px] text-rose-300">{error}</p>}
+          <button type="submit" disabled={loading || !email.trim() || !password} className={cn('btn-primary mt-1', (!email.trim() || !password || loading) && 'opacity-45')}>
             {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
             进入后台
           </button>
@@ -109,9 +128,11 @@ function Login({ onOk }: { onOk: () => void }) {
         {db.mode === 'local' && (
           <div className="mt-6 rounded-2xl border border-amber-400/20 bg-amber-400/[0.06] px-4 py-3">
             <p className="text-[12px] leading-relaxed text-amber-200/80">
-              当前是<strong className="font-semibold">本地演示模式</strong>，数据只存在这台浏览器里。演示口令：
-              <code className="mx-1 rounded bg-black/40 px-1.5 py-0.5 text-amber-100">{demoPassword}</code>
-              配置 Supabase 后即可云端同步。
+              当前是<strong className="font-semibold">本地演示模式</strong>，数据只存在这台浏览器里。
+              演示账号：
+              <br />· <code className="mx-0.5 rounded bg-black/40 px-1.5 py-0.5 text-amber-100">{ADMIN_EMAIL}</code> / <code className="mx-0.5 rounded bg-black/40 px-1.5 py-0.5 text-amber-100">{demoPassword}</code>
+              <br />· admin2@cup.local / 888888
+              <br />· admin3@cup.local / 666666
             </p>
           </div>
         )}
