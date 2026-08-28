@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
@@ -667,6 +667,36 @@ export default function Admin() {
     return () => cancelAnimationFrame(tabRaf.current);
   }, [tab]);
 
+  const TABS: Array<{ key: Tab; label: string }> = useMemo(
+    () => [
+      { key: 'cups', label: '杯赛管理' },
+      { key: 'entries', label: '报名与名次' },
+      { key: 'games', label: '游戏项目' },
+    ],
+    [],
+  );
+
+  /* tab 滑块：测量激活项位置后用 transform 驱动，避免 layoutId 引起的布局抖动 */
+  const tabsRef = useRef<HTMLDivElement>(null);
+  const tabBtnRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const [tabPill, setTabPill] = useState<{ x: number; width: number } | null>(null);
+
+  const measureTab = useCallback(() => {
+    const idx = TABS.findIndex((t) => t.key === tab);
+    const el = idx >= 0 ? tabBtnRefs.current[idx] : null;
+    if (!el || !tabsRef.current) return;
+    setTabPill({ x: el.offsetLeft, width: el.offsetWidth });
+  }, [tab, TABS]);
+
+  useLayoutEffect(() => {
+    measureTab();
+  }, [measureTab]);
+
+  useEffect(() => {
+    window.addEventListener('resize', measureTab);
+    return () => window.removeEventListener('resize', measureTab);
+  }, [measureTab]);
+
   const reload = useCallback(async () => {
     setLoading(true);
     try {
@@ -685,15 +715,6 @@ export default function Admin() {
   useEffect(() => {
     if (authed) void reload();
   }, [authed, reload]);
-
-  const TABS: Array<{ key: Tab; label: string }> = useMemo(
-    () => [
-      { key: 'cups', label: '杯赛管理' },
-      { key: 'entries', label: '报名与名次' },
-      { key: 'games', label: '游戏项目' },
-    ],
-    [],
-  );
 
   async function save() {
     if (!draft) return;
@@ -772,27 +793,38 @@ export default function Admin() {
           </div>
         </div>
 
-        <div className="mt-7 flex gap-1 rounded-full border border-white/[0.07] bg-white/[0.03] p-1 backdrop-blur-xl sm:w-fit">
-          {TABS.map((t) => (
+        <div ref={tabsRef} className="relative mt-7 flex gap-1 rounded-full border border-white/[0.07] bg-white/[0.03] p-1 backdrop-blur-xl sm:w-fit">
+          {tabPill && (
+            <motion.span
+              aria-hidden
+              className="pointer-events-none absolute left-0 top-0 rounded-full"
+              style={{ height: tabPill.width ? 'calc(100% - 8px)' : 0, marginTop: 4, zIndex: 0 }}
+              initial={false}
+              animate={{
+                x: tabPill.x,
+                width: tabPill.width,
+                backgroundColor: tabPillColor,
+                boxShadow: `0 8px 28px -10px ${tabPillColor}66`,
+              }}
+              transition={{
+                x: { type: 'spring', stiffness: 420, damping: 34 },
+                width: { type: 'spring', stiffness: 420, damping: 34 },
+                backgroundColor: { duration: 0.45, ease: 'easeInOut' },
+              }}
+            />
+          )}
+          {TABS.map((t, i) => (
             <button
               key={t.key}
+              ref={(el) => {
+                tabBtnRefs.current[i] = el;
+              }}
               onClick={() => setTab(t.key)}
               className={cn(
-                'relative flex-1 rounded-full px-5 py-2.5 text-[13px] font-medium transition-colors sm:flex-none',
+                'relative z-10 flex-1 rounded-full px-5 py-2.5 text-[13px] font-medium transition-colors duration-300 sm:flex-none',
                 tab === t.key ? 'text-ink-0' : 'text-white/50 hover:text-white/85',
               )}
             >
-              {tab === t.key && (
-                <motion.span
-                  layoutId="admin-tab"
-                  className="absolute inset-0 -z-10 rounded-full"
-                  animate={{
-                    backgroundColor: tabPillColor,
-                    boxShadow: `0 8px 28px -10px ${tabPillColor}66`,
-                  }}
-                  transition={{ type: 'spring', stiffness: 420, damping: 34 }}
-                />
-              )}
               {t.label}
             </button>
           ))}
