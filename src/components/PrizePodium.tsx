@@ -20,7 +20,6 @@ export function PrizePodium({ prizes, entries = [], className }: Props) {
   const sorted = [...prizes].sort((a, b) => a.rank - b.rank);
   const top3 = sorted.filter((p) => p.rank <= 3);
   const rest = sorted.filter((p) => p.rank > 3);
-  const order = [2, 1, 3];
 
   const winnerOf = (rank: number) => entries.find((e) => e.rank === rank);
 
@@ -28,13 +27,17 @@ export function PrizePodium({ prizes, entries = [], className }: Props) {
     <div className={className}>
       {top3.length > 0 && (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 sm:items-end">
-          {order
+          {[1, 2, 3]
             .filter((rank) => top3.some((p) => p.rank === rank))
             .map((rank) => {
               const prize = top3.find((p) => p.rank === rank)!;
               const medal = MEDAL[rank];
               const winner = winnerOf(rank);
               const isChampion = rank === 1;
+              /* 渲染永远按名次顺序 [1,2,3]，移动端冠军自然在最上；
+     桌面端用 order-* 工具类把冠军挪回中间形成颁奖台效果 */
+              const orderClass =
+                rank === 1 ? 'order-1 sm:order-2' : rank === 2 ? 'order-2 sm:order-1' : 'order-3';
 
               return (
                 <motion.div
@@ -43,7 +46,7 @@ export function PrizePodium({ prizes, entries = [], className }: Props) {
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true, margin: '-50px' }}
                   transition={{ duration: 0.7, delay: (rank === 1 ? 0.1 : 0) + rank * 0.05, ease: [0.16, 1, 0.3, 1] }}
-                  className={cn('relative', isChampion ? 'sm:-mt-4' : '')}
+                  className={cn('relative', orderClass, isChampion ? 'sm:-mt-4' : '')}
                 >
                   <div
                     className="glass-strong relative overflow-hidden p-5 text-center"
