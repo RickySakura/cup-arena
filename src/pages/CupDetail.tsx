@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
   ArrowLeft,
@@ -25,6 +25,7 @@ import { cn, formatDateTime, rankLabel } from '../lib/utils';
 
 export default function CupDetail() {
   const { id = '' } = useParams();
+  const location = useLocation();
   const [cup, setCup] = useState<Cup | null>(null);
   const [game, setGame] = useState<Game | null>(null);
   const [entries, setEntries] = useState<PublicEntry[]>([]);
@@ -50,6 +51,22 @@ export default function CupDetail() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  /* 路由带 #signup 时，渲染完成后滚动到报名区（避开顶部 sticky 导航） */
+  useEffect(() => {
+    if (loading) return;
+    if (location.hash === '#signup') {
+      const t = setTimeout(() => {
+        const el = document.getElementById('signup');
+        if (el) {
+          const navHeight = 72;
+          const top = el.getBoundingClientRect().top + window.scrollY - navHeight - 16;
+          window.scrollTo({ top, behavior: 'smooth' });
+        }
+      }, 60);
+      return () => clearTimeout(t);
+    }
+  }, [loading, location.hash, cup?.id]);
 
   if (loading) {
     return (
@@ -295,7 +312,7 @@ export default function CupDetail() {
 
       {/* ---------- 报名 ---------- */}
       {!isEnded && (
-        <section className="mx-auto max-w-3xl px-2 py-10">
+        <section id="signup" className="mx-auto max-w-3xl scroll-mt-24 px-2 py-10">
           <Reveal>
             <SignupForm cup={cup} count={entries.length} onRegistered={() => void load()} />
           </Reveal>
