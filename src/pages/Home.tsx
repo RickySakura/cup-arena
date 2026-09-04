@@ -78,6 +78,46 @@ export default function Home() {
         ) : (
           <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}>
             <div className="glass-strong relative overflow-hidden px-6 py-10 sm:px-12 sm:py-14">
+              {featured.cover && (
+                <div className="pointer-events-none absolute inset-0" aria-hidden>
+                  {/* 桌面端：右侧虚化渐隐 */}
+                  <div className="absolute inset-y-0 right-0 hidden w-1/2 sm:block">
+                    <img
+                      src={featured.cover}
+                      alt=""
+                      loading="lazy"
+                      className="absolute right-0 top-1/2 w-auto max-w-none -translate-y-1/2 object-cover opacity-70"
+                      style={{
+                        height: '140%',
+                        filter: 'blur(56px) saturate(1.35) brightness(0.82)',
+                        maskImage: 'linear-gradient(to left, black 28%, transparent 95%)',
+                        WebkitMaskImage: 'linear-gradient(to left, black 28%, transparent 95%)',
+                      }}
+                    />
+                    <div
+                      className="absolute inset-0"
+                      style={{
+                        background: `linear-gradient(105deg, transparent 35%, ${featuredTheme.accent}22 90%)`,
+                        mixBlendMode: 'screen',
+                      }}
+                    />
+                  </div>
+                  {/* 移动端：顶部窄带 */}
+                  <div className="absolute inset-x-0 top-0 h-28 sm:hidden">
+                    <img
+                      src={featured.cover}
+                      alt=""
+                      loading="lazy"
+                      className="h-full w-full object-cover opacity-55"
+                      style={{
+                        filter: 'blur(36px) saturate(1.2)',
+                        maskImage: 'linear-gradient(to bottom, black 25%, transparent 92%)',
+                        WebkitMaskImage: 'linear-gradient(to bottom, black 25%, transparent 92%)',
+                      }}
+                    />
+                  </div>
+                </div>
+              )}
               <FeaturedIcon
                 className="pointer-events-none absolute -right-8 -top-10 h-64 w-64 rotate-12 text-white/[0.045] animate-float"
                 strokeWidth={1}
