@@ -122,6 +122,7 @@ export function Nav() {
                   'relative z-10 flex items-center gap-1.5 rounded-full px-3.5 py-2 text-[13px] font-medium transition-colors duration-300 sm:px-4',
                   isActive ? 'text-ink-0' : 'text-white/55 hover:text-white/90',
                 )}
+                style={isActive ? { color: '#05060a' } : undefined}
               >
                 <link.icon className="h-3.5 w-3.5" strokeWidth={2.2} />
                 {link.label}
