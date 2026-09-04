@@ -843,7 +843,7 @@ export default function Admin() {
               onClick={() => setTab(t.key)}
               className={cn(
                 'relative z-10 flex-1 rounded-full px-5 py-2.5 text-[13px] font-medium transition-colors duration-300 sm:flex-none',
-                tab === t.key ? 'text-ink-0' : 'text-white/50 hover:text-white/85',
+                tab === t.key ? 'text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.25)]' : 'text-white/50 hover:text-white/85',
               )}
             >
               {t.label}
